@@ -1,4 +1,7 @@
 from datetime import datetime
+from idlelib.pyparse import trans
+import pandas as pd
+
 
 def get_greeting(date_time: str) -> str:
     """
@@ -28,3 +31,29 @@ def get_date_range(date_time:str) -> tuple[datetime, datetime]:
     start_date = end_date.replace(day=1, hour=0, minute=0, second=0)
 
     return start_date, end_date
+
+
+def filter_transactions_by_date(
+        transactions: pd.DataFrame,
+        start_date: datetime,
+        end_date: datetime
+) -> pd.DataFrame:
+    """
+    Фильтрует транзакции по диапазону дат.
+    :param transactions: Принимаем исходные данные из таблицы транзакций
+    :param start_date: входная дата
+    :param end_date:
+    :return:
+    """
+    transactions = transactions.copy()
+
+    transactions["Дата операции"] = pd.to_datetime(
+        transactions["Дата операции"],
+        dayfirst=True
+    )
+
+    filtered_transactions = transactions[
+        (transactions["Дата операции"] >= start_date) & (transactions["Дата операции"] <= end_date)
+    ]
+
+    return filtered_transactions

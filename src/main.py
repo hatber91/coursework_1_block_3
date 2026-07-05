@@ -1,15 +1,17 @@
-from src.views import get_greeting, get_date_range
+from src.views import get_greeting, get_date_range, filter_transactions_by_date
 from src.utils import read_transactions
 
 print(get_greeting("2021-12-21 08:30:00"))
 
+transactions = read_transactions("../data/operations.xlsx")
+
 start_date, end_date = get_date_range("2021-12-21 14:30:00")
 
-print(start_date)
-print(end_date)
+filtered_transactions = filter_transactions_by_date(
+    transactions,
+    start_date,
+    end_date
+)
 
-transactions = read_transactions("data/operations.xlsx")
-
-print(transactions.head())
-print(transactions.columns)
-
+print(filtered_transactions.head())
+print(filtered_transactions.shape)
