@@ -1,6 +1,13 @@
 from datetime import datetime
 from idlelib.pyparse import trans
 import pandas as pd
+import json
+from src.utils import (
+    get_currency_rates,
+    get_stock_prices,
+    read_transactions,
+    read_user_settings
+)
 
 
 def get_greeting(date_time: str) -> str:
@@ -59,6 +66,33 @@ def filter_transactions_by_date(
     return filtered_transactions
 
 
+def get_cards_info(transactions: pd.DataFrame) -> list[dict]:
+    """Возвращает информацию по каждой карте."""
+
+    expenses = transactions[
+        (transactions["Сумма платежа"] < 0)
+        & (transactions["Номер карты"].notna())
+    ]
+
+    grouped_cards = expenses.groupby("Номер карты")["Сумма платежа"].sum()
+
+    cards_info = []
+
+    for card_number, total_amount in grouped_cards.items():
+        total_spent = abs(total_amount)
+        cashback = total_spent / 100
+
+        cards_info.append(
+            {
+                "last_digits": card_number[-4:],
+                "total_spent": round(total_spent, 2),
+                "cashback": round(cashback, 2),
+            }
+        )
+
+    return cards_info
+
+
 def get_top_transactions(transactions: pd.DataFrame) -> list[dict]:
     """
     Возвращает топ-5 транзакций по сумме платежа.
@@ -83,3 +117,36 @@ def get_top_transactions(transactions: pd.DataFrame) -> list[dict]:
         )
 
     return result
+
+
+def main_page(date_time: str) -> str:
+    """Формирует JSON-ответ для страницы «Главная»."""
+
+    transactions = read_transactions("../data/operations.xlsx")
+    settings = read_user_settings("../user_settings.json")
+
+    start_date, end_date = get_date_range(date_time)
+
+    filtered_transactions = filter_transactions_by_date(
+        transactions,
+        start_date,
+        end_date,
+    )
+
+    result = {
+        "greeting": get_greeting(date_time),
+        "cards": get_cards_info(filtered_transactions),
+        "top_transactions": get_top_transactions(filtered_transactions),
+        "currency_rates": get_currency_rates(
+            settings["user_currencies"]
+        ),
+        "stock_prices": get_stock_prices(
+            settings["user_stocks"]
+        ),
+    }
+
+    return json.dumps(
+        result,
+        ensure_ascii=False,
+        indent=4,
+    )
