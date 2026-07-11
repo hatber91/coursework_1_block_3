@@ -57,3 +57,29 @@ def filter_transactions_by_date(
     ]
 
     return filtered_transactions
+
+
+def get_top_transactions(transactions: pd.DataFrame) -> list[dict]:
+    """
+    Возвращает топ-5 транзакций по сумме платежа.
+    """
+
+    top_transactions = transactions.sort_values(
+        by="Сумма платежа",
+        key=abs,
+        ascending=False
+    ).head(5)
+
+    result = []
+
+    for _, transaction in top_transactions.iterrows():
+        result.append(
+            {
+                "date": transaction["Дата операции"].strftime("%d.%m.%Y"),
+                "amount": abs(transaction["Сумма платежа"]),
+                "category": transaction["Категория"],
+                "description": transaction["Описание"],
+            }
+        )
+
+    return result
